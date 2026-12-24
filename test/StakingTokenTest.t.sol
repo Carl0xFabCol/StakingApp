@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-pragma solidity ^0.8.24;
+pragma solidity 0.8.24;
 
 import "forge-std/Test.sol";
 import "../src/StakingToken.sol";
@@ -18,10 +18,10 @@ contract StakingTokenTest is Test {
 
     function testMint() public {
         vm.startPrank(user);
-        uint amount = 1 ether;
-        uint balanceBefore = IERC20(address(stakingToken)).balanceOf(user);
+        uint256 amount = 1 ether;
+        uint256 balanceBefore = IERC20(address(stakingToken)).balanceOf(user);
         stakingToken.mint(amount);
-        uint balanceAfter = IERC20(address(stakingToken)).balanceOf(user);
+        uint256 balanceAfter = IERC20(address(stakingToken)).balanceOf(user);
         assert(balanceAfter - balanceBefore == amount);
         vm.stopPrank();
     }
