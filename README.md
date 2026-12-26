@@ -1,27 +1,48 @@
 # Staking Smart Contract
 
-This repository contains a simple and secure Ethereum staking contract that allows users to stake an ERC20 token, earn ETH rewards, and withdraw their stake after a lock period.
+Stake an ERC20 token and earn, in ETH, the fees of a marketplace. Made to be the fee receiver of [nft-marketplace](https://github.com/Carl0xFabCol/nft-marketplace), and any other ETH sent to it is a reward too.
 
-## 📜 Contract Overview
-
-The `Staking` smart contract enables users to:
-
-- Stake ERC20 tokens
-- Accumulate ETH rewards distributed proportionally based on stake
-- Request withdrawal of their stake, subject to a time lock
-- Claim earned ETH rewards at any time
-- Allows the contract owner to adjust parameters like minimum stake and lock duration
+Reviewed in [AUDIT.md](AUDIT.md). It is an internal review: get a third-party audit before the contract holds real money.
 
 ## ⚙️ How It Works
 
-1. **Staking**  
-   Users stake a specified ERC20 token by calling `stake(uint amount)` after approving the contract to transfer tokens.
+1. **Staking**
+   Approve the contract and call `stake(amount)`.
 
-2. **Withdraw Request**  
-   Users initiate a withdrawal request using `requestWithdraw(uint amount)`, which sets a 7-day (by default) lock before tokens can be withdrawn.
+2. **Rewards**
+   Fees come in with `collectFees()`, which anyone can call and which also runs on every stake, unstake and claim. ETH can also be sent directly. Each payment is shared out second by second over 7 days, in proportion to what each one has staked. With nobody staking, it waits.
 
-3. **Withdraw**  
-   After the lock period, users can call `withdraw(uint amount)` to retrieve their tokens.
+3. **Claiming**
+   `claimRewards()` pays what `claimable(user)` says, at any time.
 
-4. **Reward Distribution**  
-   ETH sent to the contract (via `receive()`) by the owner is distributed among stakers. Rewards can be claimed using `claimRewards()`.
+4. **Withdraw Request**
+   `requestWithdraw(amount)` stops earning with those tokens and starts a wait of 7 days. The owner can set it between 1 and 30 days, for new requests only.
+
+5. **Withdraw**
+   After the wait, `withdraw(amount)` sends the tokens back.
+
+The owner can change the wait and the minimum stake. It cannot touch the stakes or the rewards.
+
+## 🔌 Using It in a Marketplace
+
+```solidity
+new Staking(stakingToken, core, bids, owner, minStakingAmount)
+```
+
+`core` and `bids` are the two contracts that owe the fees. Each needs `pendingWithdrawals(address)` and `withdraw()`. Then set the staking contract as the fee receiver of the marketplace.
+
+In nft-marketplace:
+
+1. Copy `src/Staking.sol` over `packages/contracts/foundry/src/Staking.sol`. The constructor is the same, so `DeployStaking` needs no changes.
+2. Update `test/Staking.t.sol`, which expects payments to be handed out at once, and generate the ABIs again.
+3. Run `DeployStaking` with `ROUTE_FEES=true`.
+
+`StakingToken` is only for tests: anyone can mint it.
+
+## 🧪 Development
+
+```bash
+git clone --recurse-submodules https://github.com/Carl0xFabCol/StakingApp
+cd StakingApp
+forge test
+```
