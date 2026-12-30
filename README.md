@@ -46,3 +46,7 @@ git clone --recurse-submodules https://github.com/Carl0xFabCol/StakingApp
 cd StakingApp
 forge test
 ```
+
+## License
+
+[MIT](LICENSE)
